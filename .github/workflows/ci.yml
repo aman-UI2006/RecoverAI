@@ -94,3 +94,13 @@ jobs:
         run: |
           cd frontend
           npm run build
+
+  backend-docker-build:
+    name: Backend Docker Image Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Build Backend Image
+        run: docker build --file backend/Dockerfile --tag recoverai-backend:ci .
