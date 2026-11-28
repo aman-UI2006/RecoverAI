@@ -44,3 +44,14 @@
   - Verified Audit Evidence: 6 linked SHA-256 audit events for transaction `t_real_2f9b3a` (`verify_chain` VALID).
   - Safety & Attribution Safeguards: Payment link creation alone did not count as recovery. Unlinked events (`payment.authorized`/`payment.captured` without reference linkage) were not incorrectly attributed. Zero secrets/credentials exposed.
 
+
+
+## Post-submission maintenance update — 2026-11-28
+
+- Maintenance branch head: `d2e0f37c399a854d23f45f3c4cbe28b6863d2cf3`.
+- Updated `.github/workflows/ci.yml` with explicit pull-request event types (`opened`, `synchronize`, `reopened`, `ready_for_review`) and manual `workflow_dispatch`. This ensures the workflow can also be started manually; it does not change the frozen product architecture.
+- GitHub Actions run: [46146535781](https://github.com/aman-UI2006/RecoverAI/actions/runs/46146535781), triggered by `pull_request` for the current maintenance head.
+- Frontend Vitest and production build job: VERIFIED PASS on this run.
+- Backend Pytest job: IN PROGRESS at the time of this status update; no test count or pass claim recorded.
+- Backend Docker image build job: IN PROGRESS at the time of this status update; no build pass claim recorded.
+- PR #1 remains OPEN and UNMERGED. Do not merge until backend tests and Docker build complete successfully and remaining critical review is addressed.
