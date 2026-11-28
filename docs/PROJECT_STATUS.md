@@ -4,7 +4,7 @@
 - **Last Verified Step:** Step 61 (Buildathon Submission) — no frozen implementation-plan step has been reopened.
 - **Current Status:** The 61-step implementation record remains frozen. Repository release validation is BLOCKED pending CI and Docker verification of the maintenance branch.
 - **Last Known Good Commit:** `04c21148316108388f69df1021310b43d2997761` (README documentation update; frontend CI passed, backend CI failed before test execution).
-- **Blocking Issue:** GitHub Actions run `46127204710` failed at dependency installation because `.github/workflows/ci.yml` referenced missing `backend/requirements.txt`; actual manifest is root `requirements.txt`. The same incorrect path existed in `backend/Dockerfile`. A narrow fix is staged on `fix/step59-ci-and-backend-build`; backend tests and Docker image build are NOT YET VERIFIED on that branch.
+- **Blocking Issue:** Initial CI failure `46127204710` was caused by incorrect references to missing `backend/requirements.txt`. After correcting those paths, PR run `46145802068` exposed a second blocker: missing SQLAlchemy asyncio extra (`greenlet`) during test collection. Both fixes are staged on `fix/step59-ci-and-backend-build`; backend tests and Docker image build remain NOT YET VERIFIED.
 - **Maintenance Branch:** `fix/step59-ci-and-backend-build`
 - **Maintenance Commits:** `5404f3873182762782b60ba712fc8ed936c69c23` (CI dependency path); `1dec579768e67109a574ac4c7b3343b1aaa66c69` (backend Docker dependency path and healthcheck); `0b4a3f2a1e4daefdd64d5cc16746578b1ade96fd` (Docker build CI job).
 
