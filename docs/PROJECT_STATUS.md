@@ -1,11 +1,12 @@
 # RecoverAI — Project Status
 
-- **Current Step:** Step 61 (Buildathon Submission) — VERIFIED
-- **Last Verified Step:** Step 61 (Buildathon Submission) — VERIFIED
-- **Current Status:** STEP 61 VERIFIED — 61-STEP RECOVERAI MASTER PLAN 100% COMPLETE & DASHBOARD DIAGNOSIS RESOLVED
-- **Last Known Good Commit:** da4f3da (`CORS FIX`) + local resolution of AI Decision fallback & tenant dashboard selector
-- **Blocking Issue:** NONE (AI Decision Center hardcoded `tx_alpha_100` fallback removed; dynamically auto-resolves active tenant's transaction via `GET /api/v1/transactions?limit=1`. Added `m_real_2f9b3a` selector option to `Layout.tsx` header for instant real-test dashboard verification. All 428/428 Pytest backend tests passing, all 62/62 Vitest frontend tests passing, zero Vite build errors).
-
+- **Current Step:** Step 61 (Buildathon Submission) — previously verified; post-submission maintenance is in progress.
+- **Last Verified Step:** Step 61 (Buildathon Submission) — no frozen implementation-plan step has been reopened.
+- **Current Status:** The 61-step implementation record remains frozen. Repository release validation is BLOCKED pending CI and Docker verification of the maintenance branch.
+- **Last Known Good Commit:** `04c21148316108388f69df1021310b43d2997761` (README documentation update; frontend CI passed, backend CI failed before test execution).
+- **Blocking Issue:** Initial CI failure `46127204710` was caused by incorrect references to missing `backend/requirements.txt`. After correcting those paths, PR run `46145802068` exposed a second blocker: missing SQLAlchemy asyncio extra (`greenlet`) during test collection. Both fixes are staged on `fix/step59-ci-and-backend-build`; backend tests and Docker image build remain NOT YET VERIFIED.
+- **Maintenance Branch:** `fix/step59-ci-and-backend-build`
+- **Maintenance Commits:** `5404f3873182762782b60ba712fc8ed936c69c23` (CI dependency path); `1dec579768e67109a574ac4c7b3343b1aaa66c69` (backend Docker dependency path and healthcheck); `0b4a3f2a1e4daefdd64d5cc16746578b1ade96fd` (Docker build CI job).
 
 - **Environment Status:** Python 3.13.7, Node v25.1.0, npm 11.6.2, Virtualenv `venv` provisioned, PostgreSQL 16 active on port 5432.
 - **LLM Provider Status:** Groq API (`groq/compound-mini`) LIVE AUTHENTICATED & VERIFIED (Approved via DEC-006).
@@ -43,3 +44,14 @@
   - Verified Audit Evidence: 6 linked SHA-256 audit events for transaction `t_real_2f9b3a` (`verify_chain` VALID).
   - Safety & Attribution Safeguards: Payment link creation alone did not count as recovery. Unlinked events (`payment.authorized`/`payment.captured` without reference linkage) were not incorrectly attributed. Zero secrets/credentials exposed.
 
+
+
+## Post-submission maintenance update — 2026-11-28
+
+- Maintenance branch head: `d2e0f37c399a854d23f45f3c4cbe28b6863d2cf3`.
+- Updated `.github/workflows/ci.yml` with explicit pull-request event types (`opened`, `synchronize`, `reopened`, `ready_for_review`) and manual `workflow_dispatch`. This ensures the workflow can also be started manually; it does not change the frozen product architecture.
+- GitHub Actions run: [46146535781](https://github.com/aman-UI2006/RecoverAI/actions/runs/46146535781), triggered by `pull_request` for the current maintenance head.
+- Frontend Vitest and production build job: VERIFIED PASS on this run.
+- Backend Pytest job: IN PROGRESS at the time of this status update; no test count or pass claim recorded.
+- Backend Docker image build job: IN PROGRESS at the time of this status update; no build pass claim recorded.
+- PR #1 remains OPEN and UNMERGED. Do not merge until backend tests and Docker build complete successfully and remaining critical review is addressed.
