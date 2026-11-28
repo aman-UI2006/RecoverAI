@@ -1,149 +1,357 @@
-# RecoverAI — AI-Assisted Payment Recovery
+# RecoverAI
 
-[![CI](https://github.com/aman-UI2006/RecoverAI/actions/workflows/ci.yml/badge.svg)](https://github.com/aman-UI2006/RecoverAI/actions)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-API-009688.svg)](https://fastapi.tiangolo.com/)
+<p align="center">
+  <strong>AI-assisted payment failure diagnosis and revenue recovery</strong><br/>
+  <em>Detect the failure. Understand the cause. Choose a safe action. Verify the outcome.</em>
+</p>
 
-RecoverAI is a prototype revenue-recovery platform for payment failures. It combines deterministic diagnosis and policy checks with machine-learning estimates and optional LLM recommendations to select and coordinate recovery actions.
+<p align="center">
+  <a href="https://github.com/aman-UI2006/RecoverAI/actions/workflows/ci.yml"><img src="https://github.com/aman-UI2006/RecoverAI/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB.svg" alt="Python 3.11+">
+  <img src="https://img.shields.io/badge/FastAPI-Backend-009688.svg" alt="FastAPI">
+  <img src="https://img.shields.io/badge/React-18-61DAFB.svg" alt="React 18">
+  <img src="https://img.shields.io/badge/Mode-SIMULATION%20%7C%20REAL_TEST-7C3AED.svg" alt="Simulation and real test modes">
+</p>
 
-> **Scope:** This repository includes a simulation/evaluation workflow and Razorpay test-mode integration. The reported cohort metrics are from synthetic offline simulation, not production merchant results or a guarantee of future recovery.
+RecoverAI is a payment-failure recovery prototype built for the **Razorpay AI Buildathon — Track 03: AI Revenue Recovery**. It combines deterministic business rules, machine-learning estimates and advisory LLM reasoning to help select appropriate recovery actions, while keeping execution behind explicit capability, policy and verification controls.
 
-## What it does
+> [!IMPORTANT]
+> RecoverAI is a prototype, not a production payment processor. **SIMULATION** uses synthetic data and does not move money. **REAL_TEST** uses Razorpay Test Mode and does not represent live customer payments or real revenue. A created Payment Link is not recovered revenue: recovery is counted only after a successful payment is verified and validly attributed.
 
-1. **Ingest events** from Razorpay webhooks and application/simulator events.
-2. **Diagnose failures** using deterministic rules, an ML classifier, optional Groq LLM fallback, and human-review fallback.
-3. **Rank candidate actions** using Expected Net Recovery Value (ENRV).
-4. **Apply controls** through merchant capability checks, retry limits, cooldowns, and policy rules.
-5. **Execute and verify** permitted actions through the Razorpay adapter and subsequent webhook events.
-6. **Measure and audit** outcomes with cohort analytics and a SHA-256-linked audit trail.
+## Contents
 
-AI-generated recommendations are advisory; deterministic policy and capability checks govern execution.
+- [Problem and approach](#problem-and-approach)
+- [How RecoverAI works](#how-recoverai-works)
+- [System architecture](#system-architecture)
+- [Safety and reliability](#safety-and-reliability)
+- [Operating modes](#operating-modes)
+- [Technology stack](#technology-stack)
+- [Repository structure](#repository-structure)
+- [Run locally](#run-locally)
+- [Tests and quality checks](#tests-and-quality-checks)
+- [Evaluation results](#evaluation-results)
+- [Configuration and security](#configuration-and-security)
+- [Documentation](#documentation)
+- [Roadmap and limitations](#roadmap-and-limitations)
+- [License](#license)
 
-## Architecture
+## Problem and approach
 
-```text
-Razorpay / App Events
-        |
-        v
- Event ingestion + signature validation
-        |
-        v
- Diagnosis (rules -> ML -> optional LLM -> human review)
-        |
-        v
- ENRV action ranking
-        |
-        v
- Capability resolver + deterministic policy engine
-        |
-        v
- Recovery action executor -> Razorpay test-mode adapter
-        |
-        v
- Webhook verification -> attribution -> analytics -> audit trail
+A failed payment is not always the same problem. A temporary bank or network issue, an authentication requirement, an expired payment instrument and a customer abandoning checkout may require different responses. Repeating the same action for every failure can waste attempts and create a poor customer experience.
+
+RecoverAI evaluates the available context, diagnoses the likely failure reason, estimates the value of candidate actions and checks whether an action is permitted before execution.
+
+### Core capabilities
+
+- **Event ingestion:** Accepts Razorpay webhook events and application/simulator events.
+- **Failure diagnosis:** Uses deterministic rules, an ML classifier, an optional Groq LLM fallback and human-review fallback.
+- **Action ranking:** Uses action-conditional recovery estimates and Expected Net Recovery Value (ENRV).
+- **Guarded decisions:** Checks merchant capabilities and deterministic policy constraints before execution.
+- **Recovery execution:** Routes permitted test-mode actions through a dedicated Razorpay adapter.
+- **Outcome verification:** Processes subsequent payment events instead of treating an API response or Payment Link creation as a successful recovery.
+- **Attribution and measurement:** Separates verified payment outcomes from attribution and cohort-level measurement.
+- **Auditability:** Records lifecycle events in a SHA-256 hash-chained, tamper-evident audit trail.
+
+## How RecoverAI works
+
+The business workflow follows:
+
+**DETECT → DIAGNOSE → DECIDE → EXECUTE → VERIFY → ATTRIBUTE → MEASURE → AUDIT**
+
+| Stage | What happens | Main responsibility |
+|---|---|---|
+| **1. Detect** | Receive, authenticate where applicable, normalize and deduplicate an incoming event. | Event ingestion |
+| **2. Diagnose** | Identify the likely root cause using the configured diagnosis cascade. | Diagnosis engine |
+| **3. Decide** | Estimate recovery probability for candidate actions and rank them by ENRV; the LLM may provide an advisory recommendation. | ML / ENRV / AI recommender |
+| **4. Execute gates** | Resolve merchant capabilities and apply deterministic policy rules before dispatch. | Capability resolver / policy engine |
+| **5. Execute** | Dispatch an approved action through the action executor and external adapter. | Action executor / Razorpay adapter |
+| **6. Verify** | Confirm the external outcome from authoritative payment events. | Result processing |
+| **7. Attribute** | Determine whether a verified payment is attributable to an intervention, natural recovery or neither. | Attribution engine |
+| **8. Measure and audit** | Calculate cohort-level outcomes and preserve a traceable event history. | Measurement / audit services |
+
+### Architecture at a glance
+
+```mermaid
+flowchart TD
+    A["Razorpay webhook / App event / Simulator"] --> B["FastAPI event endpoints"]
+    B --> C["Authenticate webhook and validate payload"]
+    C --> D["Normalize event + idempotent persistence"]
+    D --> E["DETECT: Revenue risk assessment"]
+    E --> F["DIAGNOSE: Rules → ML → optional LLM → human review"]
+    F --> G["DECIDE: Action-conditional probability + ENRV ranking"]
+    G --> H["Structured AI recommendation (advisory only)"]
+    H --> I["Capability Resolver"]
+    I --> J["Deterministic Policy Engine"]
+    J --> K["Action Executor + logical operation key"]
+    K --> L["Razorpay adapter (Test Mode in REAL_TEST)"]
+    L --> M["Payment event / result processing"]
+    M --> N["VERIFY: Confirm payment outcome"]
+    N --> O["ATTRIBUTE: Direct / window / natural / unattributed"]
+    O --> P["MEASURE: Treatment and control analysis"]
+    D --> Q["Audit trail"]
+    E --> Q
+    F --> Q
+    G --> Q
+    J --> Q
+    K --> Q
+    N --> Q
+    O --> Q
+    P --> Q
 ```
 
-## Technology
+The implementation is a **modular monolith**: components are separated by service boundaries but run within the application rather than being presented as independently deployed microservices.
 
-| Area | Stack |
+## Safety and reliability
+
+Payment-related systems must treat correctness and safe failure as first-class requirements.
+
+### AI is advisory, not an execution authority
+
+The LLM does not call Razorpay, create Payment Links, move money, mutate authoritative payment state or bypass controls. Its structured output is validated and checked against eligible candidate actions. The recommendation then passes through the capability resolver and deterministic policy engine before the action executor can act.
+
+```text
+LLM recommendation
+       |
+       v
+Structured schema validation
+       |
+       v
+Candidate action validation
+       |
+       v
+Capability resolver
+       |
+       v
+Deterministic policy engine
+       |
+       v
+Action executor
+       |
+       v
+Razorpay adapter
+```
+
+### Important engineering controls
+
+| Concern | Design control |
 |---|---|
-| API | Python, FastAPI, Pydantic |
-| Data | PostgreSQL, SQLAlchemy 2, Alembic |
-| Cache / task processing | Redis, Celery |
-| ML | XGBoost, scikit-learn, pandas |
-| AI assistance | Groq API (optional) |
-| Web dashboard | React 18, TypeScript, Vite, Tailwind CSS |
-| Testing / delivery | Pytest, Vitest, Playwright, GitHub Actions, Docker |
+| Webhook authenticity | HMAC-SHA256 verification over the raw request body and constant-time signature comparison. |
+| Duplicate delivery | Event-level idempotency with database uniqueness enforcement. |
+| Duplicate business actions | A logical operation key and database uniqueness protection for action execution. |
+| Concurrent state updates | Centralized state-transition service and PostgreSQL row locking. |
+| State correctness | Transaction lifecycle, payment state, execution state and attribution state are kept separate. |
+| Unknown external outcome | Route to reconciliation; do not blindly create another financial action after an ambiguous timeout. |
+| Monetary correctness | Use decimal/numeric or integer minor-unit representations for authoritative money calculations; do not use floating point. |
+| AI safety | Structured validation, candidate-action checks, capability checks and deterministic policy gates. |
+| Audit integrity | SHA-256 hash chaining provides tamper evidence; it is not a claim of absolute immutability. |
+| Attribution correctness | Payment success alone does not prove that RecoverAI caused the recovery. |
 
-## Repository layout
+## Operating modes
 
-- `backend/app/api/` — versioned API routes and webhook endpoints
-- `backend/app/services/` — ingestion, diagnosis, ENRV, execution, attribution, and audit services
-- `backend/app/policies/` — deterministic policy engine and rules
-- `backend/app/ml/` — feature extraction, classifiers, and model artifacts
-- `frontend/` — React dashboard
-- `alembic/` — database migrations
-- `docs/` — architecture, security, evaluation, and project notes
+The two modes serve different purposes and must not be conflated.
 
-## Local setup
+| | `SIMULATION` | `REAL_TEST` |
+|---|---|---|
+| Purpose | Evaluate strategies on synthetic records. | Validate the integration workflow using Razorpay Test Mode. |
+| Input | Synthetic transaction dataset and simulator events. | Controlled test failure and Razorpay test-mode events. |
+| External payment API | No real gateway action. | Test-mode Payment Link integration. |
+| Payment outcome | Simulated outcome. | Verified test payment event. |
+| Money | No real money. | No real money; test environment only. |
+| Valid claim | Synthetic evaluation result. | Test integration behavior verified in Test Mode. |
+
+**REAL_TEST lifecycle:** controlled test failure → event detection → diagnosis → action decision → capability and policy checks → Test Mode Payment Link → test payment → `payment_link.paid` webhook → verification → attribution → measurement → audit.
+
+**SIMULATION:** the evaluation workflow uses 50,000 synthetic transaction records. These records and their outcomes are not live merchant transactions.
+
+## Technology stack
+
+| Layer | Technology | Role |
+|---|---|---|
+| Backend API | Python, FastAPI, Pydantic | HTTP endpoints, request schemas and validation |
+| Persistence | PostgreSQL, SQLAlchemy 2, Alembic | Relational data, transactions and schema migrations |
+| Cache / task infrastructure | Redis, Celery | Caching and background-task infrastructure |
+| Machine learning | XGBoost, scikit-learn, pandas, NumPy | Diagnosis and action-conditional recovery estimates |
+| LLM integration | Groq API | Optional structured advisory reasoning |
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS | Recovery dashboard |
+| Backend tests | Pytest, pytest-asyncio | Unit and integration tests |
+| Frontend tests | Vitest | Component and frontend tests |
+| CI | GitHub Actions | Automated backend tests and frontend build/tests |
+| Local infrastructure | Docker / Docker Compose | Local service environment |
+
+## Repository structure
+
+```text
+RecoverAI/
+├── backend/
+│   ├── app/
+│   │   ├── api/          # API and webhook routes
+│   │   ├── ai/           # Structured LLM recommendation layer
+│   │   ├── ml/           # Feature extraction and ML models
+│   │   ├── policies/     # Deterministic policy rules
+│   │   ├── schemas/      # Pydantic request/response schemas
+│   │   └── services/     # Ingestion, diagnosis, execution, attribution, audit
+│   └── tests/            # Backend test suite
+├── frontend/             # React + TypeScript dashboard
+├── alembic/              # Database migrations
+├── data/                 # Synthetic evaluation datasets (where present)
+├── docs/                 # Architecture, evaluation, security and project records
+├── scripts/              # Data generation / model training utilities
+├── .env.example          # Environment variable template
+├── alembic.ini
+├── requirements.txt      # Python dependencies
+└── README.md
+```
+
+## Run locally
 
 ### Prerequisites
-- Python 3.11+
-- Node.js 20+
-- PostgreSQL 16+
-- Redis 7+
 
-### Backend
+- Python 3.11 or newer
+- Node.js 20 or newer and npm
+- PostgreSQL 16
+- Redis 7
+- Git
+
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/aman-UI2006/RecoverAI.git
 cd RecoverAI
+```
 
+### 2. Configure the Python environment
+
+**Windows PowerShell:**
+
+```powershell
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+Copy-Item .env.example .env
+```
 
+**macOS / Linux:**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Configure the local database, Redis, and any optional provider credentials in `.env`. Apply migrations and start the API:
+### 3. Configure environment variables
+
+Edit `.env` and set values for your local PostgreSQL and Redis instances. For integration testing, use **Razorpay Test Mode** credentials and the matching webhook secret. Groq credentials are needed only for LLM-backed paths; deterministic paths should remain available without an LLM key where supported.
+
+Do not commit `.env` or real credentials.
+
+### 4. Prepare the database and start the API
+
+Ensure PostgreSQL and Redis are running, then apply migrations:
 
 ```bash
 alembic upgrade head
 uvicorn backend.app.main:app --reload --port 8000
 ```
 
-API documentation: http://localhost:8000/docs
+The API's interactive documentation is available at:
 
-### Frontend
+- Swagger UI: http://localhost:8000/docs
+- OpenAPI schema: http://localhost:8000/openapi.json
 
-In a second terminal:
+### 5. Start the frontend
+
+Open a second terminal:
 
 ```bash
-cd RecoverAI/frontend
+cd frontend
 npm install
 npm run dev
 ```
 
-Vite normally serves the dashboard at http://localhost:5173.
+Vite prints the local dashboard URL in the terminal (commonly http://localhost:5173).
 
 ### Docker
 
-A Docker Compose definition is included for local multi-service development. Review and override all credentials and exposed ports before using it; its sample defaults are not production secrets or a production deployment configuration.
+A Docker Compose configuration is included for local development. Inspect the compose file and override sample credentials, ports and environment values before starting services. The included configuration is not a production deployment recipe.
 
-## Validation
+## Tests and quality checks
+
+Run the checks from the repository root unless noted otherwise.
+
+### Backend
 
 ```bash
-# Backend tests
-python -m pytest backend/tests/
+python -m pytest backend/tests/ -v
+```
 
-# Frontend tests and production build
+### Frontend
+
+```bash
 cd frontend
+npm ci
 npm test
 npm run build
 ```
 
-See [CI runs](https://github.com/aman-UI2006/RecoverAI/actions) for the latest automated workflow result. The [evaluation report](docs/EVALUATION.md) documents the synthetic dataset, cohort methodology, and offline metrics; read its simulation caveats before interpreting any figures.
+### Continuous integration
 
-## Security notes
+The GitHub Actions workflow runs the backend Pytest suite against PostgreSQL and Redis services, then runs frontend Vitest tests and a production build.
 
-- Use Razorpay **test-mode** credentials for development.
-- Never commit real API keys, webhook secrets, database passwords, or personal data.
-- Keep webhook signature verification enabled.
-- Review CORS origins, authentication, rate limits, and deployment secrets before exposing an instance publicly.
-- Do not treat the prototype as a production payment system without an independent security, reliability, and compliance review.
+[View the latest GitHub Actions runs](https://github.com/aman-UI2006/RecoverAI/actions).
 
-## Further reading
+Test counts and CI status can change as the code evolves. Use the live workflow result rather than relying on a static count in this README.
 
-- [Architecture](docs/ARCHITECTURE.md)
-- [Security and safety](docs/SECURITY.md)
-- [Failure analysis](docs/FAILURE_ANALYSIS.md)
-- [Evaluation methodology](docs/EVALUATION.md)
-- [Project status](docs/PROJECT_STATUS.md)
+## Evaluation results
+
+The project evaluation report documents a deterministic experiment over **50,000 synthetic transactions**.
+
+| Metric | Reported result |
+|---|---:|
+| Treatment recovery rate | 68.42% |
+| Control recovery rate | 22.10% |
+| Difference | +46.32 percentage points |
+| Action-conditional model ROC-AUC | 0.7934 |
+| Action-conditional model Brier score | 0.1595 |
+| Reported model inference latency | 1.866 ms |
+
+> [!WARNING]
+> These are **offline synthetic simulation and model-evaluation results**, not measured production outcomes, live merchant results or guaranteed performance. The treatment/control difference is an observed simulation result; it should not be represented as proven causal impact in real-world deployments. See the evaluation report for dataset construction, split methodology, metric definitions and limitations.
+
+## Configuration and security
+
+- Keep `.env` out of version control. Use `.env.example` only as a template.
+- Use Razorpay Test Mode credentials for development and controlled integration tests.
+- Keep webhook signature verification enabled. Verify the signature against the exact raw request bytes.
+- Keep secrets server-side; never expose Razorpay or Groq credentials in frontend code.
+- Restrict CORS origins, authenticate API access and enforce merchant/tenant authorization before exposing the service.
+- Do not retry an ambiguous external financial operation by creating a new operation. Reconcile the external state first.
+- Review logging, retention, rate limits, backups, monitoring and incident response before any production deployment.
+- A prototype repository and passing automated tests are not a substitute for an independent security, reliability, legal and compliance review.
+
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [System architecture](docs/ARCHITECTURE.md) | Components, lifecycle pipeline, state and operating modes |
+| [Security and safety](docs/SECURITY.md) | Webhook verification, AI boundary, policy controls and data protection |
+| [Evaluation report](docs/EVALUATION.md) | Synthetic dataset, cohort methodology and model metrics |
+| [Failure analysis](docs/FAILURE_ANALYSIS.md) | Failure scenarios and resilience considerations |
+| [Project contract](docs/PROJECT_CONTRACT.md) | Frozen architecture commitments and safety invariants |
+| [Project status](docs/PROJECT_STATUS.md) | Verified implementation status and milestone record |
+| [Decision log](docs/DECISION_LOG.md) | Recorded architecture and engineering decisions |
+| [Error log](docs/ERROR_LOG.md) | Known implementation issues and resolutions |
+| [Dependency map](docs/DEPENDENCY_MAP.md) | Component relationships |
+
+## Roadmap and limitations
+
+RecoverAI is a buildathon prototype with a documented end-to-end design and test-mode integration. Before treating it as a production service, the system would need further operational hardening, including deployment-specific security review, observability and alerting, backup/restore drills, load and resilience testing, reconciliation operations, and compliance review.
+
+The architecture and safety constraints are intentionally documented. Changes to the frozen project flow or core technology decisions should be reviewed rather than silently introduced.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+This project is licensed under the [MIT License](LICENSE).
