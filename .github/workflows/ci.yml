@@ -80,7 +80,7 @@ jobs:
           DATABASE_URL: postgresql+asyncpg://postgres:postgrespassword@localhost:5432/recoverai_test
           SYNC_DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/recoverai_test
           REDIS_URL: redis://localhost:6379/0
-          ENVIRONMENT: test
+          ENVIRONMENT: testing
           JWT_SECRET: test_ci_jwt_secret_string_32_bytes_min
           RAZORPAY_KEY_ID: rzp_test_placeholder_key_id
           RAZORPAY_KEY_SECRET: rzp_test_placeholder_key_secret
