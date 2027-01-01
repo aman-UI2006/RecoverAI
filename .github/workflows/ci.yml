@@ -76,6 +76,7 @@ jobs:
 
       - name: Run Database Migrations & Backend Pytest Suite
         env:
+          PYTHONPATH: .
           DATABASE_URL: postgresql+asyncpg://postgres:postgrespassword@localhost:5432/recoverai_test
           SYNC_DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/recoverai_test
           REDIS_URL: redis://localhost:6379/0
@@ -86,7 +87,7 @@ jobs:
           RAZORPAY_WEBHOOK_SECRET: rzp_test_webhook_secret_key
           GROQ_API_KEY: gsk_YourGroqApiKeyHere
         run: |
-          alembic upgrade head
+          python -m alembic upgrade head
           python -m pytest backend/tests/
 
   frontend-build-and-test:
