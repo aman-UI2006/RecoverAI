@@ -6,11 +6,10 @@ WORKDIR /app
 # Install system dependencies needed for building packages
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
-    curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy requirement specifications
-COPY backend/requirements.txt .
+# Dependency manifest is maintained at the repository root.
+COPY requirements.txt .
 
 # Create virtualenv and install dependencies
 RUN python -m venv /opt/venv
@@ -39,7 +38,8 @@ USER recoverai
 
 EXPOSE 8000
 
+# Use Python's standard library: curl is not installed in the runtime image.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-  CMD curl -f http://localhost:8000/health || exit 1
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)" || exit 1
 
 CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000"]
