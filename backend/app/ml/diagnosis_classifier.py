@@ -120,7 +120,8 @@ class MLDiagnosisClassifier:
 
         Returns:
             Optional[Tuple[failure_category, root_cause_explanation, confidence_score]]:
-                If classified with confidence >= 0.60, returns tuple. Otherwise returns None.
+                If classified with confidence >= 0.20 (above 6-class uniform baseline ~0.167;
+                text heuristics return 0.85), returns tuple. Otherwise returns None.
         """
         # Ensure model attempt
         if not cls._is_loaded and cls._model is None:

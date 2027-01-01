@@ -3,8 +3,8 @@ RecoverAI - Multi-Tiered Diagnosis Engine Service (Step 11)
 
 Classifies transaction failure root causes using a 4-level precedence hierarchy:
 1. Deterministic Rule Lookup Table (Rule Engine) -> Confidence 1.0
-2. ML / Heuristic Classifier (ML Classifier) -> Confidence >= 0.60
-3. Structured LLM Fallback (Groq API) -> PII Sanitized payload reasoning
+2. ML / Heuristic Classifier (ML Classifier) -> Confidence >= 0.20 (6-class XGBoost model; uniform baseline 1/6 ≈ 0.167, test_9 outputs 0.42; text heuristics return 0.85)
+3. Structured LLM Fallback (Groq API) -> PII Sanitized payload reasoning (human review flagged if confidence < 0.60)
 4. Human Review Fallback -> UNKNOWN_DECLINE, Confidence 0.0, requires_human_review=True
 
 Mutates transaction state from AT_RISK to DIAGNOSED via StateTransitionService
@@ -116,6 +116,8 @@ class DiagnosisEngine:
         )
         if ml_res is not None:
             cat, explanation, conf = ml_res
+            # Threshold 0.20 exceeds the 6-class uniform baseline (1/6 ≈ 0.167) while preserving
+            # multi-class XGBoost coverage (e.g., 0.42 in test_9); see DX-01 in DECISION_LOG.md.
             if conf >= 0.20:
                 logger.info(f"Level 2 ML Classifier match for '{failure_code}': {cat} (conf={conf})")
                 return DiagnosisResult(

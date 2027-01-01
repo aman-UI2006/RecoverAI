@@ -34,6 +34,7 @@ describe('Step 27: Frontend Foundation Layout & Component Test Suite', () => {
     expect(screen.getByText('Audit Center')).toBeInTheDocument();
     expect(screen.getByText('Policy Manager')).toBeInTheDocument();
     expect(screen.getByText('Human Review')).toBeInTheDocument();
+    expect(screen.getByText('Settings')).toBeInTheDocument();
   });
 
   it('2. Renders active execution mode badge and toggles between SIMULATION and REAL_TEST', () => {

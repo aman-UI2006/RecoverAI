@@ -12,6 +12,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { api, currentApiState } from '../services/api';
+import { DataSourceBanner } from '../components/DataSourceBanner';
 
 export interface RiskTransaction {
   id: string;
@@ -41,6 +42,7 @@ const SCENARIOS = [
 export const RevenueRiskPage: React.FC = () => {
   const [transactions, setTransactions] = useState<RiskTransaction[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [isFallback, setIsFallback] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedScenario, setSelectedScenario] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -62,8 +64,10 @@ export const RevenueRiskPage: React.FC = () => {
       if (res.data && Array.isArray(res.data.items)) {
         setTransactions(res.data.items);
       }
+      setIsFallback(false);
     } catch (err: any) {
       console.warn('[RevenueRisk API Fallback]:', err?.message);
+      setIsFallback(true);
       // Resilient fallback mock dataset for at-risk transactions
       const mockItems: RiskTransaction[] = [
         {
@@ -190,6 +194,7 @@ export const RevenueRiskPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <DataSourceBanner isFallback={isFallback} mode={mode} loading={loading} />
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

@@ -12,6 +12,7 @@ import { RecoveryAnalyticsPage } from './pages/RecoveryAnalytics';
 import { AuditCenterPage } from './pages/AuditCenter';
 import { PolicyManagerPage } from './pages/PolicyManager';
 import { HumanReviewPage } from './pages/HumanReviewPage';
+import { SettingsPage } from './pages/SettingsPage';
 
 export const App: React.FC = () => {
   return (
@@ -34,6 +35,7 @@ export const App: React.FC = () => {
             <Route path="/policies" element={<PolicyManagerPage />} />
             <Route path="/policy-manager" element={<PolicyManagerPage />} />
             <Route path="/human-review" element={<HumanReviewPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
             {/* Fallback route */}
             <Route path="*" element={<CommandCenterPage />} />
           </Routes>

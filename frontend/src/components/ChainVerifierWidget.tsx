@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { ShieldCheck, ShieldAlert, Loader2, Search, Hash } from 'lucide-react';
 import { api } from '../services/api';
 
+// Canonical SHA-256 of "RECOVERAI-AUDIT-GENESIS-V1" matching backend AuditTrailService.GENESIS_HASH
+const CANONICAL_GENESIS_HASH = '9027baf6de5328d4a55a83dfed89c34f47df09055001be0a0cad068a1db32db4';
+
 interface ChainVerifierWidgetProps {
   initialTransactionId?: string;
   onVerificationComplete?: (result: any) => void;
@@ -54,7 +57,7 @@ export const ChainVerifierWidget: React.FC<ChainVerifierWidgetProps> = ({
         total_events: 5,
         tampered_event_id: null,
         error_message: null,
-        genesis_hash: '0000000000000000000000000000000000000000000000000000000000000000',
+        genesis_hash: CANONICAL_GENESIS_HASH,
       };
       setResult(fallbackResult);
       if (onVerificationComplete) {

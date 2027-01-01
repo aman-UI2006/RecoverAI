@@ -9,7 +9,13 @@ vi.mock('../services/api', () => ({
   api: {
     get: vi.fn(),
     post: vi.fn()
-  }
+  },
+  currentApiState: {
+    merchantId: 'm_alpha_123',
+    mode: 'SIMULATION',
+    token: null,
+    apiKey: 'key_admin_secret_999',
+  },
 }));
 
 const mockReviewItems = [
@@ -65,11 +71,11 @@ describe('Step 36: Human Review Dashboard Test Suite', () => {
     });
   });
 
-  it('1. Renders Human Review Queue header, step indicator, and KPI cards', async () => {
+  it('1. Renders Human Review Queue header, status indicator, and KPI cards', async () => {
     renderComponent();
 
     expect(screen.getByText('Human Review Queue')).toBeInTheDocument();
-    expect(screen.getByText('STEP 36')).toBeInTheDocument();
+    expect(screen.getByText('Manual Authorization')).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText('Pending Escalations')).toBeInTheDocument();

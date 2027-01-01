@@ -106,7 +106,7 @@ describe('Step 34: Audit Center Page & Chain Verifier Test Suite', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Audit Center')).toBeDefined();
-      expect(screen.getByText('Step 34 Observability')).toBeDefined();
+      expect(screen.getByText('Tamper-Evident Audit')).toBeDefined();
     });
 
     expect(screen.getByText('SHA-256')).toBeDefined();

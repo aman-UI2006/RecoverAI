@@ -1,4 +1,26 @@
 import { defineConfig, devices } from '@playwright/test';
+import fs from 'fs';
+import path from 'path';
+
+const pythonBin =
+  process.env.PYTHON_BIN ||
+  (fs.existsSync('.\\venv\\Scripts\\python.exe') ? '.\\venv\\Scripts\\python.exe' : 'python');
+
+const resolveChromiumExecutable = (): string | undefined => {
+  if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) {
+    return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  }
+  const localAppData = process.env.LOCALAPPDATA;
+  if (!localAppData) return undefined;
+  const cacheDir = path.join(localAppData, 'ms-playwright');
+  for (const dir of ['chromium-1260', 'chromium-1208']) {
+    const candidate = path.join(cacheDir, dir, 'chrome-win64', 'chrome.exe');
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return undefined;
+};
+
+const chromiumExecutable = resolveChromiumExecutable();
 
 export default defineConfig({
   testDir: './frontend/e2e',
@@ -19,12 +41,15 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        ...(chromiumExecutable ? { launchOptions: { executablePath: chromiumExecutable } } : {}),
+      },
     },
   ],
   webServer: [
     {
-      command: '.\\venv\\Scripts\\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000',
+      command: `${pythonBin} -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000`,
       url: 'http://127.0.0.1:8000/health',
       reuseExistingServer: true,
       timeout: 30 * 1000,

@@ -53,7 +53,7 @@ services:
       - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET}
       - RAZORPAY_WEBHOOK_SECRET=${RAZORPAY_WEBHOOK_SECRET}
       - GROQ_API_KEY=${GROQ_API_KEY}
-      - SECRET_KEY=${SECRET_KEY}
+      - JWT_SECRET=${JWT_SECRET}
     ports:
       - "8000:8000"
     healthcheck:
@@ -77,6 +77,10 @@ services:
       - ENVIRONMENT=production
       - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-recoverai_user}:${POSTGRES_PASSWORD:-recoverai_secret_pass}@postgres:5432/${POSTGRES_DB:-recoverai_db}
       - REDIS_URL=redis://redis:6379/0
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET}
+      - RAZORPAY_WEBHOOK_SECRET=${RAZORPAY_WEBHOOK_SECRET}
+      - JWT_SECRET=${JWT_SECRET}
     command: ["celery", "-A", "backend.app.tasks.worker", "worker", "--loglevel=info"]
 
   frontend:

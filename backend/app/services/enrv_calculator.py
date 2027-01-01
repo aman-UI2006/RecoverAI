@@ -264,16 +264,17 @@ class ENRVCalculator:
         session.add(context)
         await session.flush()  # Generate context.id
 
-        # Create RecoveryActionScore records
+        # Create RecoveryActionScore records using authoritative Decimal conversions
+        paise_divisor = Decimal("100")
         for res in enrv_response.action_results:
             score = RecoveryActionScore(
                 decision_context_id=context.id,
                 transaction_id=transaction_id,
                 action=res.action_type,
                 recovery_probability=res.predicted_recovery_probability,
-                expected_gross_recovery=res.expected_gross_recovery_in_paise / 100.0,
-                intervention_cost=res.total_cost_in_paise / 100.0,
-                expected_net_recovery_value=res.expected_net_recovery_value_rupees,
+                expected_gross_recovery=Decimal(res.expected_gross_recovery_in_paise) / paise_divisor,
+                intervention_cost=Decimal(res.total_cost_in_paise) / paise_divisor,
+                expected_net_recovery_value=Decimal(res.expected_net_recovery_value_in_paise) / paise_divisor,
             )
             session.add(score)
 

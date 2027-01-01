@@ -23,6 +23,7 @@ import {
   Database,
   Activity,
   Shield,
+  Settings,
 } from 'lucide-react';
 import { checkBackendHealth, currentApiState } from '../services/api';
 import logoSvg from '../assets/logo.svg';
@@ -109,31 +110,52 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
       ],
     },
     {
-      category: 'RECOVERY OPERATIONS',
+      category: 'REVENUE RISK',
       items: [
         { label: 'Revenue Risk', path: '/revenue-risk', icon: ShieldAlert },
+      ],
+    },
+    {
+      category: 'RECOVERY OPERATIONS',
+      items: [
         { label: 'Recovery Queue', path: '/recovery-queue', icon: ListFilter },
         { label: 'Transaction Detail', path: '/transactions', icon: FileText },
       ],
     },
     {
-      category: 'INTELLIGENCE',
+      category: 'AI INSIGHTS',
       items: [
         { label: 'AI Decision Center', path: '/ai-decision', icon: Cpu },
       ],
     },
     {
-      category: 'GOVERNANCE & AUDIT',
+      category: 'HUMAN REVIEW',
       items: [
-        { label: 'Policy Manager', path: '/policies', icon: Sliders },
         { label: 'Human Review', path: '/human-review', icon: UserCheck },
-        { label: 'Audit Center', path: '/audit', icon: Lock },
       ],
     },
     {
       category: 'ANALYTICS',
       items: [
         { label: 'Recovery Analytics', path: '/analytics', icon: BarChart3 },
+      ],
+    },
+    {
+      category: 'POLICY MANAGEMENT',
+      items: [
+        { label: 'Policy Manager', path: '/policies', icon: Sliders },
+      ],
+    },
+    {
+      category: 'AUDIT & SECURITY',
+      items: [
+        { label: 'Audit Center', path: '/audit', icon: Lock },
+      ],
+    },
+    {
+      category: 'SETTINGS',
+      items: [
+        { label: 'Settings', path: '/settings', icon: Settings },
       ],
     },
   ];
@@ -314,15 +336,15 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
 
             {/* Quick Action Icons */}
             <div className="flex items-center gap-2.5 text-slate-400">
-              <button title="API Keys" className="hover:text-white transition-colors cursor-pointer">
+              <Link to="/settings" title="API Keys & Settings" className="hover:text-white transition-colors cursor-pointer">
                 <Key className="w-3.5 h-3.5" />
-              </button>
-              <button title="Schemas" className="hover:text-white transition-colors cursor-pointer">
+              </Link>
+              <Link to="/ai-decision" title="AI Decision Schemas" className="hover:text-white transition-colors cursor-pointer">
                 <Code2 className="w-3.5 h-3.5" />
-              </button>
-              <button title="Database Nodes" className="hover:text-white transition-colors cursor-pointer">
+              </Link>
+              <Link to="/audit" title="Audit & Verification" className="hover:text-white transition-colors cursor-pointer">
                 <Database className="w-3.5 h-3.5" />
-              </button>
+              </Link>
             </div>
           </div>
 
@@ -395,6 +417,12 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                   ? 'Razorpay Test Sandbox Connected'
                   : 'Synthetic Recovery Evaluation Active'}
               </p>
+              <div className="flex items-center justify-between pt-1 border-t border-slate-200/70 text-[10px] font-bold">
+                <span className="text-slate-400">Backend API</span>
+                <span className={backendStatus === 'online' ? 'text-emerald-600' : 'text-amber-600'}>
+                  {backendStatus === 'online' ? 'LIVE CONNECTED' : backendStatus === 'offline' ? 'OFFLINE / DEMO' : 'CHECKING'}
+                </span>
+              </div>
             </div>
             <div className="flex items-center justify-between text-[10px] text-slate-400 font-semibold px-1">
               <span>RecoverAI Engine</span>

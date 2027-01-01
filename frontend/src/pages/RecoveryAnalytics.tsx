@@ -35,6 +35,7 @@ import {
   Legend,
 } from 'recharts';
 import { api, currentApiState } from '../services/api';
+import { DataSourceBanner } from '../components/DataSourceBanner';
 
 export interface CohortMetrics {
   total_eligible_count: number;
@@ -101,6 +102,7 @@ export interface MerchantIntelligenceData {
 
 export const RecoveryAnalyticsPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
+  const [isFallback, setIsFallback] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<AnalyticsResponse | null>(null);
   const [merchantIntel, setMerchantIntel] = useState<MerchantIntelligenceData | null>(null);
@@ -120,8 +122,10 @@ export const RecoveryAnalyticsPage: React.FC = () => {
       ]);
       setData(resSummary.data);
       setMerchantIntel(resIntel.data);
+      setIsFallback(false);
     } catch (err: any) {
       console.warn('[RecoveryAnalytics API Fallback]:', err?.message);
+      setIsFallback(true);
       // Resilient fallback dataset for offline/empty DB simulation testing
       setData({
         run_name: 'analytics_summary_api',
@@ -359,6 +363,7 @@ export const RecoveryAnalyticsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-12 font-sans" data-testid="recovery-analytics-page">
+      <DataSourceBanner isFallback={isFallback} mode={mode} loading={loading} />
       {/* Header Banner */}
       <div className="bg-white border border-[#E5EAF1] rounded-xl p-6 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -370,7 +375,7 @@ export const RecoveryAnalyticsPage: React.FC = () => {
               <div className="flex items-center space-x-2">
                 <h1 className="text-2xl font-bold text-[#0B1F3A] tracking-tight">Recovery Analytics</h1>
                 <span className="px-2.5 py-0.5 rounded text-xs font-bold bg-[#EEF4FF] text-[#2454D6] border border-[#2F5BFF]/20">
-                  Step 33 Observability
+                  Treatment vs. Control
                 </span>
               </div>
               <p className="text-xs text-[#53627A] mt-0.5">

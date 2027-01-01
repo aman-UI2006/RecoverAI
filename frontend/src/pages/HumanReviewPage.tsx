@@ -10,8 +10,9 @@ import {
   Zap,
   DollarSign
 } from 'lucide-react';
-import { api } from '../services/api';
+import { api, currentApiState } from '../services/api';
 import { ReviewModal, HumanReviewItem } from '../components/ReviewModal';
+import { DataSourceBanner } from '../components/DataSourceBanner';
 
 const MOCK_REVIEW_QUEUE: HumanReviewItem[] = [
   {
@@ -83,6 +84,7 @@ const MOCK_REVIEW_QUEUE: HumanReviewItem[] = [
 export const HumanReviewPage: React.FC = () => {
   const [queueItems, setQueueItems] = useState<HumanReviewItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isFallback, setIsFallback] = useState<boolean>(false);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('PENDING');
@@ -98,12 +100,15 @@ export const HumanReviewPage: React.FC = () => {
       const res = await api.get('/api/v1/human-review/queue');
       if (res.data && Array.isArray(res.data.items)) {
         setQueueItems(res.data.items);
+        setIsFallback(false);
       } else {
         setQueueItems(MOCK_REVIEW_QUEUE);
+        setIsFallback(true);
       }
     } catch (err: any) {
       console.warn('[HumanReview API Fallback]: Using mock review queue data', err?.message);
       setQueueItems(MOCK_REVIEW_QUEUE);
+      setIsFallback(true);
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -196,6 +201,7 @@ export const HumanReviewPage: React.FC = () => {
 
   return (
     <div className="space-y-6 font-sans">
+      <DataSourceBanner isFallback={isFallback} mode={currentApiState?.mode || 'SIMULATION'} loading={isLoading} />
       {/* Toast Banner */}
       {toastMessage && (
         <div className="fixed top-20 right-6 z-50 p-4 rounded-xl bg-[#E6F4ED] border border-[#16A36A]/30 text-[#16A36A] shadow-lg flex items-center space-x-3 backdrop-blur-md font-bold text-xs">
@@ -210,7 +216,7 @@ export const HumanReviewPage: React.FC = () => {
           <div className="flex items-center space-x-3">
             <h1 className="text-2xl font-bold text-[#0B1F3A] tracking-tight">Human Review Queue</h1>
             <span className="text-xs font-mono font-bold bg-[#FDF8EC] text-[#D99A00] border border-[#D99A00]/20 px-2.5 py-0.5 rounded">
-              STEP 36
+              Manual Authorization
             </span>
           </div>
           <p className="text-xs text-[#53627A] mt-1">

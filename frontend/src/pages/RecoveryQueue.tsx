@@ -16,6 +16,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { api, currentApiState } from '../services/api';
+import { DataSourceBanner } from '../components/DataSourceBanner';
 
 export interface RecoveryIntervention {
   id: string;
@@ -34,13 +35,14 @@ const STATUS_TABS = [
   { id: 'ALL', label: 'All Interventions' },
   { id: 'EXECUTING', label: 'Executing' },
   { id: 'SUCCESS', label: 'Success' },
-  { id: 'UNKNOWN', label: 'Unknown State' },
+  { id: 'UNKNOWN', label: 'Reconciliation / Timeout (UNKNOWN)' },
   { id: 'FAILED', label: 'Failed' },
 ];
 
 export const RecoveryQueuePage: React.FC = () => {
   const [interventions, setInterventions] = useState<RecoveryIntervention[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [isFallback, setIsFallback] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
@@ -80,8 +82,10 @@ export const RecoveryQueuePage: React.FC = () => {
         setInterventions(mappedItems);
         setTotalCount(res.data.total || mappedItems.length);
       }
+      setIsFallback(false);
     } catch (err: any) {
       console.warn('[RecoveryQueue API Fallback]:', err?.message);
+      setIsFallback(true);
       // Resilient fallback mock dataset
       const mockQueue: RecoveryIntervention[] = [
         {
@@ -202,6 +206,7 @@ export const RecoveryQueuePage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <DataSourceBanner isFallback={isFallback} mode={currentApiState.mode} loading={loading} />
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -253,13 +258,15 @@ export const RecoveryQueuePage: React.FC = () => {
 
         <div className="bg-white rounded-xl p-5 border border-[#E5EAF1] space-y-2 shadow-sm">
           <div className="flex items-center justify-between text-xs text-[#7A8799] uppercase tracking-wider font-bold">
-            <span>Execution Mode</span>
-            <ShieldCheck className="w-4 h-4 text-[#16A36A]" />
+            <span>Reconciliation / Timeout</span>
+            <AlertTriangle className="w-4 h-4 text-[#D99A00]" />
           </div>
-          <div className="text-base font-bold text-[#16A36A] font-mono">
-            {currentApiState.mode}
+          <div className="text-2xl font-bold text-[#D99A00] font-numeric tracking-tight">
+            {interventions.filter((i) => i.status === 'UNKNOWN').length}
           </div>
-          <div className="text-xs text-[#53627A]">Merchant: {currentApiState.merchantId}</div>
+          <div className="text-xs text-[#53627A]">
+            {currentApiState.mode} • {currentApiState.merchantId || 'Global'}
+          </div>
         </div>
       </div>
 

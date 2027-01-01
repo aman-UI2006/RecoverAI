@@ -17,7 +17,11 @@ import {
   Layers,
 } from 'lucide-react';
 import { api, currentApiState } from '../services/api';
-import ChainVerifierWidget from '../components/ChainVerifierWidget';
+import ChainVerifierWidget, { VerificationResult } from '../components/ChainVerifierWidget';
+import { DataSourceBanner } from '../components/DataSourceBanner';
+
+// Canonical SHA-256 of "RECOVERAI-AUDIT-GENESIS-V1" matching backend AuditTrailService.GENESIS_HASH
+const CANONICAL_GENESIS_HASH = '9027baf6de5328d4a55a83dfed89c34f47df09055001be0a0cad068a1db32db4';
 
 export interface AuditEvent {
   id: string;
@@ -41,6 +45,8 @@ export interface AuditPaginatedResponse {
 
 export const AuditCenterPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
+  const [isFallback, setIsFallback] = useState(false);
+  const [genesisAnchor, setGenesisAnchor] = useState(CANONICAL_GENESIS_HASH);
   const [auditData, setAuditData] = useState<AuditPaginatedResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activeMode, setActiveMode] = useState<'SIMULATION' | 'REAL_TEST'>(
@@ -72,7 +78,7 @@ export const AuditCenterPage: React.FC = () => {
           confidence_score: 0.94,
           failure_code: 'BAD_REQUEST_ERROR',
         },
-        previous_hash: '0000000000000000000000000000000000000000000000000000000000000000',
+        previous_hash: CANONICAL_GENESIS_HASH,
         event_hash: 'a1b2c3d4e5f678901234567890abcdef1234567890abcdef1234567890abcdef',
         created_at: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
       },
@@ -119,7 +125,7 @@ export const AuditCenterPage: React.FC = () => {
           attribution_source: 'DIRECT_PAYMENT_LINK',
           recovered_amount: 145000.0,
         },
-        previous_hash: '0000000000000000000000000000000000000000000000000000000000000000',
+        previous_hash: CANONICAL_GENESIS_HASH,
         event_hash: 'd4e5f678901234567890abcdef1234567890abcdef1234567890abcdef123456',
         created_at: new Date(Date.now() - 1000 * 60 * 5).toISOString(),
       },
@@ -139,8 +145,10 @@ export const AuditCenterPage: React.FC = () => {
         },
       });
       setAuditData(response.data);
+      setIsFallback(false);
     } catch (err: any) {
       console.warn('[AuditCenter API Fallback]: Backend offline or endpoint error', err);
+      setIsFallback(true);
       // Filter fallback dataset locally
       let filtered = [...fallbackAuditEvents];
       if (searchTxId.trim()) {
@@ -195,6 +203,7 @@ export const AuditCenterPage: React.FC = () => {
 
   return (
     <div data-testid="audit-center-page" className="space-y-6 pb-12 font-sans">
+      <DataSourceBanner isFallback={isFallback} mode={activeMode} loading={loading} />
       {/* Header Banner */}
       <div className="bg-white border border-[#E5EAF1] rounded-xl p-6 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -206,7 +215,7 @@ export const AuditCenterPage: React.FC = () => {
               <div className="flex items-center space-x-2">
                 <h1 className="text-2xl font-bold text-[#0B1F3A] tracking-tight">Audit Center</h1>
                 <span className="px-2.5 py-0.5 rounded text-xs font-bold bg-[#E6F4ED] text-[#16A36A] border border-[#16A36A]/20">
-                  Step 34 Observability
+                  Tamper-Evident Audit
                 </span>
               </div>
               <p className="text-xs text-[#53627A] mt-0.5">
@@ -273,15 +282,21 @@ export const AuditCenterPage: React.FC = () => {
             <span className="text-xs font-bold text-[#7A8799]">Genesis Anchor</span>
             <FileCheck2 className="w-4 h-4 text-[#7A8799]" />
           </div>
-          <div className="text-xs font-bold font-mono text-[#0B1F3A] truncate">
-            0000000000000000...
+          <div className="text-xs font-bold font-mono text-[#0B1F3A] truncate" title={genesisAnchor}>
+            {genesisAnchor.slice(0, 16)}...
           </div>
-          <div className="text-[11px] text-[#7A8799] font-sans">64-zero SHA-256 root</div>
+          <div className="text-[11px] text-[#7A8799] font-sans">SHA-256(&quot;RECOVERAI-AUDIT-GENESIS-V1&quot;)</div>
         </div>
       </div>
 
       {/* Cryptographic Hash Chain Verifier Section */}
-      <ChainVerifierWidget />
+      <ChainVerifierWidget
+        onVerificationComplete={(res: VerificationResult) => {
+          if (res?.genesis_hash) {
+            setGenesisAnchor(res.genesis_hash);
+          }
+        }}
+      />
 
       {/* Main Audit Log Table Card */}
       <div className="bg-white border border-[#E5EAF1] rounded-xl p-6 shadow-sm">

@@ -91,9 +91,9 @@ describe('Step 33: Recovery Analytics Page', () => {
       expect(screen.getByTestId('analytics-content')).toBeDefined();
     });
 
-    // Verify Title & Observability Badge
+    // Verify Title & Badge
     expect(screen.getByText('Recovery Analytics')).toBeDefined();
-    expect(screen.getByText('Step 33 Observability')).toBeDefined();
+    expect(screen.getByText('Treatment vs. Control')).toBeDefined();
   });
 
   it('renders KPI metric callouts with correct financial values', async () => {

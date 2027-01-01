@@ -12,7 +12,8 @@ import {
   TrendingUp,
   Info
 } from 'lucide-react';
-import { api } from '../services/api';
+import { api, currentApiState } from '../services/api';
+import { DataSourceBanner } from '../components/DataSourceBanner';
 
 interface PolicyData {
   id: string;
@@ -48,6 +49,7 @@ export const PolicyManagerPage: React.FC = () => {
   const [policy, setPolicy] = useState<PolicyData>(DEFAULT_FALLBACK_POLICY);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
+  const [isFallback, setIsFallback] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -65,7 +67,7 @@ export const PolicyManagerPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await api.get('/policies');
+      const response = await api.get('/api/v1/policies');
       const data = response.data;
       if (Array.isArray(data) && data.length > 0) {
         const activePolicy = data[0];
@@ -75,11 +77,14 @@ export const PolicyManagerPage: React.FC = () => {
         setMinProb(activePolicy.min_recovery_probability ?? 0.15);
         setCooldown(activePolicy.cooldown_hours ?? 24);
         setIsActive(activePolicy.is_active ?? true);
+        setIsFallback(false);
       } else {
         setPolicy(DEFAULT_FALLBACK_POLICY);
+        setIsFallback(true);
       }
     } catch (err: any) {
       console.warn('[PolicyManager API Fallback]: Using default fallback policy schema', err?.message);
+      setIsFallback(true);
       setPolicy(DEFAULT_FALLBACK_POLICY);
       setMaxAttempts(DEFAULT_FALLBACK_POLICY.max_recovery_attempts);
       setMaxAmount(DEFAULT_FALLBACK_POLICY.max_auto_action_amount);
@@ -154,7 +159,7 @@ export const PolicyManagerPage: React.FC = () => {
     };
 
     try {
-      const response = await api.patch(`/policies/${policy.id}`, payload);
+      const response = await api.patch(`/api/v1/policies/${policy.id}`, payload);
       const updated = response.data;
       setPolicy(updated);
       setMaxAttempts(updated.max_recovery_attempts);
@@ -162,9 +167,11 @@ export const PolicyManagerPage: React.FC = () => {
       setMinProb(updated.min_recovery_probability);
       setCooldown(updated.cooldown_hours);
       setIsActive(updated.is_active);
+      setIsFallback(false);
       setToastMessage(`Policy version ${updated.policy_version || nextVersion} deployed successfully!`);
     } catch (err: any) {
       console.warn('[PolicyManager PATCH Fallback]: Simulating successful local policy update', err?.message);
+      setIsFallback(true);
       const simulated: PolicyData = {
         ...policy,
         ...payload,
@@ -188,6 +195,7 @@ export const PolicyManagerPage: React.FC = () => {
 
   return (
     <div className="space-y-6 font-sans">
+      <DataSourceBanner isFallback={isFallback} mode={currentApiState?.mode || 'SIMULATION'} loading={loading} />
       {/* Toast Notification Banner */}
       {toastMessage && (
         <div className="bg-[#E6F4ED] border border-[#16A36A]/30 text-[#16A36A] p-4 rounded-xl flex items-center justify-between shadow-sm">

@@ -10,6 +10,12 @@ vi.mock('../services/api', () => ({
     get: vi.fn(),
     patch: vi.fn(),
   },
+  currentApiState: {
+    merchantId: 'mch_test_999',
+    mode: 'SIMULATION',
+    token: null,
+    apiKey: 'key_admin_secret_999',
+  },
 }));
 
 const mockPolicyData = {
@@ -100,7 +106,7 @@ describe('Step 35: Policy Manager Dashboard Test Suite', () => {
 
     await waitFor(() => {
       expect(api.patch).toHaveBeenCalledWith(
-        '/policies/policy_test_123',
+        '/api/v1/policies/policy_test_123',
         expect.objectContaining({
           max_recovery_attempts: 4,
         })

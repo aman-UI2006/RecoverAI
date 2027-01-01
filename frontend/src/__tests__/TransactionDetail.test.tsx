@@ -69,8 +69,15 @@ describe('Step 31: Transaction Detail Page Test Suite', () => {
     await waitFor(() => {
       expect(screen.getByText('End-to-End Recovery Flow')).toBeInTheDocument();
       expect(screen.getByText('Current Status: EXECUTING')).toBeInTheDocument();
+      expect(screen.getByTestId('four-beat-flow')).toBeInTheDocument();
+      expect(screen.getByText('3. In Motion')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('toggle-10-stage-timeline'));
+    await waitFor(() => {
       expect(screen.getByText('1. Detect')).toBeInTheDocument();
-      expect(screen.getByText('5. Execute')).toBeInTheDocument();
+      expect(screen.getByText('6. Execute')).toBeInTheDocument();
+      expect(screen.getByText('10. Audit')).toBeInTheDocument();
     });
   });
 

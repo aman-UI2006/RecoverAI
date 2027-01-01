@@ -24,6 +24,7 @@ import {
 } from 'recharts';
 import { MetricCard } from '../components/MetricCard';
 import { api, currentApiState } from '../services/api';
+import { DataSourceBanner } from '../components/DataSourceBanner';
 
 export interface AnalyticsSummary {
   treatment_metrics: {
@@ -63,6 +64,7 @@ export interface RecentTransaction {
 
 export const CommandCenterPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
+  const [isFallback, setIsFallback] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<AnalyticsSummary | null>(null);
   const [recentTransactions, setRecentTransactions] = useState<RecentTransaction[]>([]);
@@ -85,8 +87,10 @@ export const CommandCenterPage: React.FC = () => {
       if (txRes.data && Array.isArray(txRes.data.items)) {
         setRecentTransactions(txRes.data.items);
       }
+      setIsFallback(false);
     } catch (err: any) {
       console.warn('[CommandCenter API Fallback]:', err?.message);
+      setIsFallback(true);
       // Fallback mock payload for resilient rendering when backend DB is offline/empty
       setData({
         treatment_metrics: {
@@ -205,6 +209,7 @@ export const CommandCenterPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <DataSourceBanner isFallback={isFallback} mode={mode} loading={loading} />
       {/* Page Header Banner */}
       <div className="fintech-card-hero p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>

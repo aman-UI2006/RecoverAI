@@ -18,6 +18,9 @@ import {
   MessageSquare,
   Send,
   Lock,
+  ChevronDown,
+  ChevronUp,
+  Code,
 } from 'lucide-react';
 import { api, currentApiState } from '../services/api';
 import { LifecycleStepper } from '../components/LifecycleStepper';
@@ -84,6 +87,7 @@ export const TransactionDetailPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [notFound, setNotFound] = useState<boolean>(false);
   const [copiedHash, setCopiedHash] = useState<string | null>(null);
+  const [showInternalsDrawer, setShowInternalsDrawer] = useState<boolean>(false);
 
   const authoritativeShortUrl = React.useMemo(() => {
     if (!transaction) return null;
@@ -542,6 +546,53 @@ export const TransactionDetailPage: React.FC = () => {
         ) : (
           <div className="text-xs text-[#7A8799] py-6 text-center">
             No audit timeline events recorded for this transaction.
+          </div>
+        )}
+      </div>
+
+      {/* Expandable Technical Internals Drawer */}
+      <div className="bg-white rounded-xl border border-[#E5EAF1] shadow-sm overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowInternalsDrawer((v) => !v)}
+          data-testid="toggle-internals-drawer"
+          className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#F8FAFD] transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-2">
+            <Code className="w-4 h-4 text-[#2F5BFF]" />
+            <span className="text-xs font-bold text-[#0B1F3A] uppercase tracking-wider">
+              Technical Internals Drawer (Attempts &amp; Payload Metadata)
+            </span>
+          </div>
+          {showInternalsDrawer ? <ChevronUp className="w-4 h-4 text-[#53627A]" /> : <ChevronDown className="w-4 h-4 text-[#53627A]" />}
+        </button>
+
+        {showInternalsDrawer && (
+          <div className="px-6 pb-6 pt-2 border-t border-[#E5EAF1] space-y-4 text-xs" data-testid="internals-drawer-content">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono">
+              <div className="p-3 bg-[#F8FAFD] rounded-lg border border-[#E5EAF1]">
+                <span className="text-[10px] text-[#7A8799] uppercase block font-sans font-bold">Customer ID</span>
+                <span className="text-[#0B1F3A] font-bold">{transaction.customer_id}</span>
+              </div>
+              <div className="p-3 bg-[#F8FAFD] rounded-lg border border-[#E5EAF1]">
+                <span className="text-[10px] text-[#7A8799] uppercase block font-sans font-bold">Updated At</span>
+                <span className="text-[#0B1F3A] font-bold">{new Date(transaction.updated_at).toLocaleString()}</span>
+              </div>
+              <div className="p-3 bg-[#F8FAFD] rounded-lg border border-[#E5EAF1]">
+                <span className="text-[10px] text-[#7A8799] uppercase block font-sans font-bold">Recovery Cycle / Retries</span>
+                <span className="text-[#0B1F3A] font-bold">Cycle {transaction.recovery_cycle} / Retries {transaction.retry_count}</span>
+              </div>
+            </div>
+            <pre className="p-4 bg-[#F8FAFD] border border-[#E5EAF1] rounded-lg font-mono text-[11px] text-[#0B1F3A] overflow-x-auto">
+              {JSON.stringify(
+                {
+                  recovery_attempts: transaction.recovery_attempts || [],
+                  diagnosis: transaction.diagnosis || null,
+                },
+                null,
+                2
+              )}
+            </pre>
           </div>
         )}
       </div>

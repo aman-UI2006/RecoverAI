@@ -132,6 +132,17 @@ Action executor
 Razorpay adapter
 ```
 
+### Financial invariants
+
+| Invariant | Enforcement Mechanism | Primary Source File(s) | Verification Test(s) |
+|---|---|---|---|
+| **Idempotency Key** | Logical operation key (`merchant_id:tx_id:cycle:action`), `idempotency_key`, and `razorpay_event_id` uniqueness guards | [action_executor.py](backend/app/services/action_executor.py), [event_ingestion.py](backend/app/services/event_ingestion.py), [001_initial_schema.py](alembic/versions/001_initial_schema.py) | [test_action_executor.py](backend/tests/test_action_executor.py), [test_event_deduplication.py](backend/tests/test_event_deduplication.py), [test_database_integration.py](backend/tests/integration/test_database_integration.py) |
+| **No Float Money (`Decimal`)** | Authoritative monetary values use `Decimal`/`Numeric(12,2)` or integer minor units (paise) | [enrv_calculator.py](backend/app/services/enrv_calculator.py), [razorpay_adapter.py](backend/app/integrations/razorpay_adapter.py), [measurement_engine.py](backend/app/services/measurement_engine.py), [domain.py](backend/app/models/domain.py) | [test_enrv_calculator.py](backend/tests/test_enrv_calculator.py), [test_enrv.py](backend/tests/unit/test_enrv.py), [test_measurement_engine.py](backend/tests/test_measurement_engine.py) |
+| **Payment Link ≠ Settled** | Link creation enters `EXECUTING`; recovery settles only on verified `payment_link.paid` webhook + attribution | [action_executor.py](backend/app/services/action_executor.py), [result_processor.py](backend/app/services/result_processor.py), [attribution_engine.py](backend/app/services/attribution_engine.py) | [test_result_processor.py](backend/tests/test_result_processor.py), [test_live_webhook_endpoint.py](backend/tests/test_live_webhook_endpoint.py), [recovered_flow.spec.ts](frontend/e2e/recovered_flow.spec.ts) |
+| **Attribution Rules** | Deterministic 4-tier hierarchy: `DIRECT_REFERENCE` → `WINDOW_MATCH` → `NATURAL_RECOVERY` → `UNATTRIBUTED` | [attribution_engine.py](backend/app/services/attribution_engine.py) | [test_attribution_engine.py](backend/tests/test_attribution_engine.py) |
+| **Control vs. Treatment Lift** | Cohort-separated `Decimal` recovery rate, incremental lift, and refund-adjusted net revenue | [measurement_engine.py](backend/app/services/measurement_engine.py), [analytics.py](backend/app/schemas/analytics.py) | [test_measurement_engine.py](backend/tests/test_measurement_engine.py) |
+| **Tamper-Evident SHA-256 Audit** | Row-locked (`FOR UPDATE`) canonical JSON SHA-256 hash chain anchored at `sha256("RECOVERAI-AUDIT-GENESIS-V1")` | [audit_trail_service.py](backend/app/services/audit_trail_service.py), [canonical_json.py](backend/app/core/canonical_json.py), [state_transition_service.py](backend/app/services/state_transition_service.py) | [test_audit_trail.py](backend/tests/test_audit_trail.py), [test_audit_hash.py](backend/tests/unit/test_audit_hash.py) |
+
 ### Important engineering controls
 
 | Concern | Design control |
@@ -250,10 +261,11 @@ Do not commit `.env` or real credentials.
 
 ### 4. Prepare the database and start the API
 
-Ensure PostgreSQL and Redis are running, then apply migrations:
+Ensure PostgreSQL and Redis are running, then apply migrations (or seed local demo fixtures with `make demo-up` / `python scripts/seed_demo.py`):
 
 ```bash
 alembic upgrade head
+python scripts/seed_demo.py
 uvicorn backend.app.main:app --reload --port 8000
 ```
 
@@ -339,6 +351,7 @@ The project evaluation report documents a deterministic experiment over **50,000
 | [System architecture](docs/ARCHITECTURE.md) | Components, lifecycle pipeline, state and operating modes |
 | [Security and safety](docs/SECURITY.md) | Webhook verification, AI boundary, policy controls and data protection |
 | [Evaluation report](docs/EVALUATION.md) | Synthetic dataset, cohort methodology and model metrics |
+| [Model card](docs/MODEL_CARD.md) | 50k synthetic split, offline test metrics and `SIMULATION`-only scope |
 | [Failure analysis](docs/FAILURE_ANALYSIS.md) | Failure scenarios and resilience considerations |
 | [Project contract](docs/PROJECT_CONTRACT.md) | Frozen architecture commitments and safety invariants |
 | [Project status](docs/PROJECT_STATUS.md) | Verified implementation status and milestone record |

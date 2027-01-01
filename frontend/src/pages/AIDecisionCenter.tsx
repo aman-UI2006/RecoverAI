@@ -225,7 +225,7 @@ export const AIDecisionCenterPage: React.FC = () => {
                   <span className="text-gradient-highlight">AI Treatment</span> Decision Center
                 </h1>
                 <span className="px-2.5 py-0.5 rounded text-xs font-bold bg-[#EEF6FF] text-[#2F66F5] border border-[#2F66F5]/20">
-                  Step 32 Observability
+                  Explainable ENRV
                 </span>
               </div>
               <p className="text-xs text-[#5E6B7E] mt-0.5 font-medium">
@@ -320,7 +320,32 @@ export const AIDecisionCenterPage: React.FC = () => {
       {/* 4. MAIN DECISION DASHBOARD CONTENT */}
       {!loading && decisionData && (
         <div className="space-y-6" data-testid="ai-decision-content">
-          {/* HEADER / DECISION CONTEXT METADATA CARD */}
+        {/* DECISION WATERFALL SUMMARY */}
+        <div className="bg-white border border-[#E5EAF1] rounded-xl p-5 shadow-sm" data-testid="decision-waterfall">
+          <div className="text-[11px] font-bold text-[#7A8799] uppercase tracking-wider mb-3">
+            Decision Waterfall (Read-Only Advisory Flow)
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+            <div className="p-3 rounded-lg bg-[#F8FAFD] border border-[#E5EAF1]">
+              <div className="font-bold text-[#0B1F3A]">1. Diagnose</div>
+              <div className="text-[#53627A] mt-0.5">{decisionData.diagnosis?.failure_category || 'Pending'}</div>
+            </div>
+            <div className="p-3 rounded-lg bg-[#F8FAFD] border border-[#E5EAF1]">
+              <div className="font-bold text-[#0B1F3A]">2. Rank ENRV</div>
+              <div className="text-[#16A36A] font-mono font-bold mt-0.5">{decisionData.top_action || 'Pending'}</div>
+            </div>
+            <div className="p-3 rounded-lg bg-[#F8FAFD] border border-[#E5EAF1]">
+              <div className="font-bold text-[#0B1F3A]">3. Check Capability</div>
+              <div className="text-[#2454D6] font-mono font-bold mt-0.5">{decisionData.capability_evaluation?.status || 'Pending'}</div>
+            </div>
+            <div className="p-3 rounded-lg bg-[#F8FAFD] border border-[#E5EAF1]">
+              <div className="font-bold text-[#0B1F3A]">4. Check Policy</div>
+              <div className="text-[#16A36A] font-mono font-bold mt-0.5">{decisionData.policy_evaluation?.policy_status || 'Pending'}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* HEADER / DECISION CONTEXT METADATA CARD */}
           <div className="bg-white border border-[#E5EAF1] rounded-xl p-6 shadow-sm font-numeric" data-testid="decision-context-card">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div>
